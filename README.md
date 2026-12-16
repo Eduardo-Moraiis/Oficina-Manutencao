@@ -1,0 +1,119 @@
+# MotorLog
+
+Sistema de gestão e histórico de manutenção mecânica de veículos.
+
+A oficina registra ordens de serviço (peças, mão de obra, quilometragem) e cada veículo acumula um histórico confiável, que acompanha o carro mesmo quando ele troca de dono. Numa fase futura, o proprietário poderá consultar esse histórico e receber lembretes de manutenção pelo celular.
+
+> Projeto de portfólio em desenvolvimento, construído como se fosse um produto.
+
+## Funcionalidades
+
+### Fase 1 (em andamento): oficina
+
+- [ ] Cadastro de clientes e veículos (placa, chassi, quilometragem)
+- [ ] Ordem de serviço com fluxo de status: orçamento → aprovada → em execução → concluída
+- [ ] Itens de peça e de mão de obra, com cálculo do total
+- [ ] Histórico de manutenção por veículo
+- [ ] Sugestão da próxima revisão por km ou por data
+- [ ] Comprovante da ordem de serviço em PDF
+- [ ] Autenticação com JWT, com cada oficina vendo apenas os próprios dados
+
+### Fase 2: proprietário
+
+- [ ] App Android para o dono consultar o histórico do veículo
+- [ ] Lembretes de manutenção por notificação
+- [ ] Compartilhamento do histórico na venda do veículo
+
+### Regras de negócio
+
+- A quilometragem de um veículo nunca diminui.
+- Uma ordem de serviço concluída não pode ser editada.
+- O histórico pertence ao veículo, não ao proprietário.
+
+## Arquitetura
+
+Cliente-servidor com uma API REST central. Desktop e mobile nunca acessam o banco diretamente, então as regras de negócio ficam num único lugar.
+
+```
+desktop (JavaFX) ──┐
+                   ├──► api (Spring Boot) ──► PostgreSQL
+mobile (Android) ──┘          │
+                              ▼
+                        core (Java puro)
+```
+
+Dentro da API, a arquitetura é em camadas com o domínio isolado: `controller → service → repository`, e as regras de negócio ficam no módulo `core`, sem dependência de framework. Isso deixa as regras testáveis sem banco e reutilizáveis no app Android.
+
+## Tecnologias
+
+| Módulo | Tecnologias |
+|---|---|
+| `core` | Java 17, JUnit 6 |
+| `api` | Java 21, Spring Boot 4, Spring Data JPA, Flyway, Bean Validation, Testcontainers |
+| `desktop` | JavaFX (planejado) |
+| `mobile` | Kotlin, Jetpack Compose (fase 2) |
+| Infra | PostgreSQL 17, Docker Compose, Gradle (Kotlin DSL) |
+
+## Estrutura do repositório
+
+```
+oficina-manutencao/
+├── core/                 # domínio e regras de negócio (Java puro)
+├── api/                  # API REST (Spring Boot)
+├── desktop/              # aplicação da oficina (JavaFX, planejado)
+├── docker-compose.yml    # banco de dados para desenvolvimento
+├── build.gradle.kts      # configuração comum dos módulos
+└── settings.gradle.kts   # declaração dos módulos
+```
+
+## Como executar
+
+### Pré-requisitos
+
+- JDK 21
+- Docker Desktop
+- Git
+
+### Passos
+
+```bash
+# 1. Clonar o repositório
+git clone https://github.com/Eduardo-Moraiis/oficina-manutencao.git
+cd oficina-manutencao
+
+# 2. Subir o banco de dados
+docker compose up -d
+
+# 3. Rodar a API
+./gradlew :api:bootRun
+```
+
+No Windows, use `.\gradlew.bat` no lugar de `./gradlew`.
+
+### Testes
+
+```bash
+./gradlew test
+```
+
+Os testes de integração da API usam Testcontainers e precisam do Docker em execução.
+
+## Roadmap
+
+- [x] Estrutura multi-módulo (Gradle)
+- [ ] Banco de dados com Docker Compose
+- [ ] Modelo de domínio e regras no `core`
+- [ ] CRUD de clientes e veículos
+- [ ] Ordens de serviço
+- [ ] Autenticação
+- [ ] Aplicação desktop
+- [ ] PDF e lembretes de manutenção
+- [ ] CI com GitHub Actions
+- [ ] App Android
+
+## Autor
+
+**Eduardo Morais Silva Martins**
+
+- GitHub: [Eduardo-Moraiis](https://github.com/Eduardo-Moraiis)
+- LinkedIn: [eduardo-morais-silva-martins](https://www.linkedin.com/in/eduardo-morais-silva-martins)
