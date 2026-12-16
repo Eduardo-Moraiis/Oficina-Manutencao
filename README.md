@@ -81,7 +81,7 @@ oficina-manutencao/
 git clone https://github.com/Eduardo-Moraiis/oficina-manutencao.git
 cd oficina-manutencao
 
-# 2. Subir o banco de dados
+# 2. Subir o banco de dados (PostgreSQL na porta 5433)
 docker compose up -d
 
 # 3. Rodar a API
@@ -89,6 +89,8 @@ docker compose up -d
 ```
 
 No Windows, use `.\gradlew.bat` no lugar de `./gradlew`.
+
+O banco do container é exposto na porta **5433** do computador (e não na 5432 padrão), para não conflitar com um PostgreSQL que já esteja instalado localmente. A API fica disponível em `http://localhost:8080`.
 
 ### Testes
 
@@ -101,7 +103,7 @@ Os testes de integração da API usam Testcontainers e precisam do Docker em exe
 ## Roadmap
 
 - [x] Estrutura multi-módulo (Gradle)
-- [ ] Banco de dados com Docker Compose
+- [x] Banco de dados com Docker Compose
 - [ ] Modelo de domínio e regras no `core`
 - [ ] CRUD de clientes e veículos
 - [ ] Ordens de serviço

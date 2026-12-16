@@ -1,3 +1,9 @@
 spring:
   application:
     name: oficina-manutencao
+  datasource:
+    url: "jdbc:postgresql://localhost:5433/motorlog"
+    username: "motorlog"
+    password: "motorlog"
+  jpa:
+    open-in-view: false
