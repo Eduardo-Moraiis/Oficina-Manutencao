@@ -1,9 +1,11 @@
 spring:
   application:
-    name: oficina-manutencao
+    name: motorlog-api
   datasource:
     url: "jdbc:postgresql://localhost:5433/motorlog"
     username: "motorlog"
     password: "motorlog"
   jpa:
     open-in-view: false
+    hibernate:
+      ddl-auto: validate

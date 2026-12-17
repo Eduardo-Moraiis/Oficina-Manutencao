@@ -104,7 +104,7 @@ Os testes de integração da API usam Testcontainers e precisam do Docker em exe
 
 - [x] Estrutura multi-módulo (Gradle)
 - [x] Banco de dados com Docker Compose
-- [ ] Modelo de domínio e regras no `core`
+- [x] Modelo de domínio e regras no `core`
 - [ ] CRUD de clientes e veículos
 - [ ] Ordens de serviço
 - [ ] Autenticação
