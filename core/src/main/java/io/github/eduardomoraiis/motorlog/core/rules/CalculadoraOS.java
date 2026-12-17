@@ -11,10 +11,8 @@ public class CalculadoraOS {
     }
 
     public static BigDecimal total(List<ItemOS> itens) {
-        BigDecimal total = BigDecimal.ZERO;
-        for (ItemOS item : itens) {
-            total = total.add(item.subtotal());
-        }
-        return total;
+        return itens.stream()
+                .map(ItemOS::subtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }
