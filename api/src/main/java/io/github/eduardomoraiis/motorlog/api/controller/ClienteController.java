@@ -2,7 +2,9 @@ package io.github.eduardomoraiis.motorlog.api.controller;
 
 import io.github.eduardomoraiis.motorlog.api.dto.request.ClienteRequest;
 import io.github.eduardomoraiis.motorlog.api.dto.response.ClienteResponse;
+import io.github.eduardomoraiis.motorlog.api.dto.response.VeiculoResponse;
 import io.github.eduardomoraiis.motorlog.api.service.ClienteService;
+import io.github.eduardomoraiis.motorlog.api.service.VeiculoService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,9 +24,11 @@ import java.util.UUID;
 public class ClienteController {
 
     private final ClienteService clienteService;
+    private final VeiculoService veiculoService;
 
-    public ClienteController(ClienteService clienteService) {
+    public ClienteController(ClienteService clienteService, VeiculoService veiculoService) {
         this.clienteService = clienteService;
+        this.veiculoService = veiculoService;
     }
 
     @PostMapping
@@ -50,5 +54,11 @@ public class ClienteController {
     public ResponseEntity<ClienteResponse> atualizar(@PathVariable UUID id, @Valid @RequestBody ClienteRequest request) {
         ClienteResponse atualizado = clienteService.atualizar(id, request);
         return ResponseEntity.ok(atualizado);
+    }
+
+    @GetMapping("/{id}/veiculos")
+    public ResponseEntity<List<VeiculoResponse>> listarVeiculos(@PathVariable UUID id) {
+        List<VeiculoResponse> veiculos = veiculoService.listarPorCliente(id);
+        return ResponseEntity.ok(veiculos);
     }
 }

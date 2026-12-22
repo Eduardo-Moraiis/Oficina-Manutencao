@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "MotorLog",
-    "description": "Requisições da API do MotorLog (fase 1).",
+    "description": "Requisições da API do MotorLog (fase 1). Rode a coleção inteira com o Collection Runner: CPF, placa e chassi são gerados a cada execução, então ela pode ser repetida sem limpar o banco.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -11,6 +11,22 @@
     },
     {
       "key": "clienteId",
+      "value": ""
+    },
+    {
+      "key": "veiculoId",
+      "value": ""
+    },
+    {
+      "key": "cpf",
+      "value": ""
+    },
+    {
+      "key": "placa",
+      "value": ""
+    },
+    {
+      "key": "chassi",
       "value": ""
     }
   ],
@@ -37,10 +53,10 @@
                 "clientes"
               ]
             },
-            "description": "Cadastra um cliente e guarda o id retornado na variável clienteId.",
+            "description": "Gera um CPF válido novo a cada execução e guarda o id retornado em clienteId.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"João Silva\",\n  \"cpf\": \"52998224725\",\n  \"telefone\": \"31999998888\",\n  \"email\": \"joao.silva@exemplo.com\"\n}",
+              "raw": "{\n  \"nome\": \"João Silva\",\n  \"cpf\": \"{{cpf}}\",\n  \"telefone\": \"31999998888\",\n  \"email\": \"joao.silva@exemplo.com\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -49,6 +65,25 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gera um CPF válido (com dígitos verificadores) para cada execução.",
+                  "const d = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));",
+                  "const dv = (arr) => {",
+                  "    let soma = 0;",
+                  "    for (let i = 0; i < arr.length; i++) soma += arr[i] * (arr.length + 1 - i);",
+                  "    const resto = (soma * 10) % 11;",
+                  "    return resto === 10 ? 0 : resto;",
+                  "};",
+                  "d.push(dv(d));",
+                  "d.push(dv(d));",
+                  "pm.collectionVariables.set(\"cpf\", d.join(\"\"));"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -141,7 +176,7 @@
             "description": "Mantém o mesmo CPF (não pode ser alterado) e troca o telefone.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"João Silva\",\n  \"cpf\": \"52998224725\",\n  \"telefone\": \"31988887777\",\n  \"email\": \"joao.silva@exemplo.com\"\n}",
+              "raw": "{\n  \"nome\": \"João Silva\",\n  \"cpf\": \"{{cpf}}\",\n  \"telefone\": \"31988887777\",\n  \"email\": \"joao.silva@exemplo.com\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -186,7 +221,6 @@
                 "clientes"
               ]
             },
-            "description": "Esperado: 400 Bad Request (validação do @CPF).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nome\": \"João Silva\",\n  \"cpf\": \"12345678900\",\n  \"telefone\": \"31999998888\",\n  \"email\": \"joao.silva@exemplo.com\"\n}",
@@ -196,7 +230,19 @@
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Informa o campo cpf\", () => pm.expect(pm.response.json().campos).to.have.property(\"cpf\"));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "CPF duplicado",
@@ -217,17 +263,28 @@
                 "clientes"
               ]
             },
-            "description": "Rode depois de 'Cadastrar cliente'. Esperado no futuro: 422. Hoje: 500, até o tratamento global de erros.",
+            "description": "Rode depois de 'Cadastrar cliente'.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"João Silva\",\n  \"cpf\": \"52998224725\",\n  \"telefone\": \"31999998888\",\n  \"email\": \"joao.silva@exemplo.com\"\n}",
+              "raw": "{\n  \"nome\": \"João Silva\",\n  \"cpf\": \"{{cpf}}\",\n  \"telefone\": \"31999998888\",\n  \"email\": \"joao.silva@exemplo.com\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422 Unprocessable Entity\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Cliente inexistente",
@@ -243,9 +300,19 @@
                 "clientes",
                 "00000000-0000-0000-0000-000000000000"
               ]
-            },
-            "description": "Esperado no futuro: 404. Hoje: 500, até o tratamento global de erros."
-          }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404 Not Found\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Alterar CPF",
@@ -267,7 +334,7 @@
                 "{{clienteId}}"
               ]
             },
-            "description": "O CPF não pode ser alterado. Esperado no futuro: 422. Hoje: 500.",
+            "description": "O CPF não pode ser alterado.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nome\": \"João Silva\",\n  \"cpf\": \"11144477735\",\n  \"telefone\": \"31999998888\",\n  \"email\": \"joao.silva@exemplo.com\"\n}",
@@ -277,7 +344,618 @@
                 }
               }
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422 Unprocessable Entity\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Veículos",
+      "item": [
+        {
+          "name": "Cadastrar veículo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veiculos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veiculos"
+              ]
+            },
+            "description": "Usa o clienteId do último cliente cadastrado. Gera placa e chassi novos a cada execução.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": \"{{clienteId}}\",\n  \"placa\": \"{{placa}}\",\n  \"chassi\": \"{{chassi}}\",\n  \"marca\": \"Volkswagen\",\n  \"modelo\": \"Gol 1.6\",\n  \"ano\": 2020,\n  \"kmAtual\": 45000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Gera placa (padrão Mercosul) e chassi únicos para cada execução.",
+                  "const letras = \"ABCDEFGHIJKLMNOPQRSTUVWXYZ\";",
+                  "const digitos = \"0123456789\";",
+                  "const charsChassi = \"ABCDEFGHJKLMNPRSTUVWXYZ0123456789\"; // sem I, O e Q",
+                  "const sorteia = (s) => s[Math.floor(Math.random() * s.length)];",
+                  "const placa = sorteia(letras) + sorteia(letras) + sorteia(letras) + sorteia(digitos)",
+                  "    + sorteia(letras) + sorteia(digitos) + sorteia(digitos);",
+                  "let chassi = \"\";",
+                  "for (let i = 0; i < 17; i++) chassi += sorteia(charsChassi);",
+                  "pm.collectionVariables.set(\"placa\", placa);",
+                  "pm.collectionVariables.set(\"chassi\", chassi);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set(\"veiculoId\", pm.response.json().id);",
+                  "}",
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Vinculado ao cliente\", () => pm.expect(pm.response.json().clienteId).to.eql(pm.collectionVariables.get(\"clienteId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar veículos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/veiculos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veiculos"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar veículo por id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/veiculos/{{veiculoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veiculos",
+                "{{veiculoId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Veículos do cliente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clientes/{{clienteId}}/veiculos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clientes",
+                "{{clienteId}}",
+                "veiculos"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Lista contém o veículo\", () => pm.expect(pm.response.json().map(v => v.id)).to.include(pm.collectionVariables.get(\"veiculoId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Atualizar km",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veiculos/{{veiculoId}}/km",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veiculos",
+                "{{veiculoId}}",
+                "km"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"km\": 52000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Km atualizada\", () => pm.expect(pm.response.json().kmAtual).to.eql(52000));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Veículos - erros",
+      "item": [
+        {
+          "name": "Placa duplicada",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veiculos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veiculos"
+              ]
+            },
+            "description": "Rode depois de 'Cadastrar veículo'.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": \"{{clienteId}}\",\n  \"placa\": \"{{placa}}\",\n  \"chassi\": \"9BWZZZ377VT004251\",\n  \"marca\": \"Volkswagen\",\n  \"modelo\": \"Gol 1.6\",\n  \"ano\": 2020,\n  \"kmAtual\": 45000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422 Unprocessable Entity\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chassi duplicado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veiculos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veiculos"
+              ]
+            },
+            "description": "Rode depois de 'Cadastrar veículo'.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": \"{{clienteId}}\",\n  \"placa\": \"XYZ9A87\",\n  \"chassi\": \"{{chassi}}\",\n  \"marca\": \"Volkswagen\",\n  \"modelo\": \"Gol 1.6\",\n  \"ano\": 2020,\n  \"kmAtual\": 45000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422 Unprocessable Entity\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cliente inexistente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veiculos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veiculos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": \"00000000-0000-0000-0000-000000000000\",\n  \"placa\": \"QWE1R23\",\n  \"chassi\": \"9BWZZZ377VT004252\",\n  \"marca\": \"Volkswagen\",\n  \"modelo\": \"Gol 1.6\",\n  \"ano\": 2020,\n  \"kmAtual\": 45000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404 Not Found\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ano no futuro",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veiculos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veiculos"
+              ]
+            },
+            "description": "Validado pelo ValidadorAnoVeiculo do core.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": \"{{clienteId}}\",\n  \"placa\": \"QWE1R24\",\n  \"chassi\": \"9BWZZZ377VT004253\",\n  \"marca\": \"Volkswagen\",\n  \"modelo\": \"Gol 1.6\",\n  \"ano\": 2099,\n  \"kmAtual\": 45000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422 Unprocessable Entity\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ano antes de 1900",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veiculos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veiculos"
+              ]
+            },
+            "description": "Barrado pela validação do DTO (@Min).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": \"{{clienteId}}\",\n  \"placa\": \"QWE1R25\",\n  \"chassi\": \"9BWZZZ377VT004254\",\n  \"marca\": \"Volkswagen\",\n  \"modelo\": \"Gol 1.6\",\n  \"ano\": 1899,\n  \"kmAtual\": 45000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Placa inválida",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veiculos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veiculos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": \"{{clienteId}}\",\n  \"placa\": \"abc-1234\",\n  \"chassi\": \"9BWZZZ377VT004255\",\n  \"marca\": \"Volkswagen\",\n  \"modelo\": \"Gol 1.6\",\n  \"ano\": 2020,\n  \"kmAtual\": 45000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Informa o campo placa\", () => pm.expect(pm.response.json().campos).to.have.property(\"placa\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Km menor que a atual",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veiculos/{{veiculoId}}/km",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veiculos",
+                "{{veiculoId}}",
+                "km"
+              ]
+            },
+            "description": "Rode depois de 'Atualizar km'. Validado pelo ValidadorQuilometragem do core.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"km\": 40000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422 Unprocessable Entity\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Km negativa",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/veiculos/{{veiculoId}}/km",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veiculos",
+                "{{veiculoId}}",
+                "km"
+              ]
+            },
+            "description": "Barrada pela validação do AtualizarKmRequest.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"km\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Veículo inexistente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/veiculos/00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "veiculos",
+                "00000000-0000-0000-0000-000000000000"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404 Not Found\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Veículos de cliente inexistente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clientes/00000000-0000-0000-0000-000000000000/veiculos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clientes",
+                "00000000-0000-0000-0000-000000000000",
+                "veiculos"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404 Not Found\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
