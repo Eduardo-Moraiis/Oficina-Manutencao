@@ -10,7 +10,7 @@ A oficina registra ordens de serviço (peças, mão de obra, quilometragem) e ca
 
 ### Fase 1 (em andamento): oficina
 
-- [ ] Cadastro de clientes e veículos (placa, chassi, quilometragem)
+- [x] Cadastro de clientes e veículos (placa, chassi, quilometragem)
 - [ ] Ordem de serviço com fluxo de status: orçamento → aprovada → em execução → concluída
 - [ ] Itens de peça e de mão de obra, com cálculo do total
 - [ ] Histórico de manutenção por veículo
@@ -98,14 +98,21 @@ O banco do container é exposto na porta **5433** do computador (e não na 5432 
 ./gradlew test
 ```
 
-Os testes de integração da API usam Testcontainers e precisam do Docker em execução.
+O projeto tem dois tipos de teste:
+
+- **Unitários (`core`):** regras de negócio puras (transições de status, quilometragem, ano do veículo, itens e total da OS), sem banco nem Spring. Rodam com `./gradlew :core:test`.
+- **Integração (`api`):** sobem a aplicação inteira e fazem requisições HTTP reais aos endpoints, conferindo status e JSON, incluindo os casos de erro. Usam **Testcontainers**, que cria um PostgreSQL descartável só para os testes, então **precisam do Docker em execução**, mas não do banco do Docker Compose. Rodam com `./gradlew :api:test`.
+
+### Coleção do Postman
+
+A pasta `postman/` tem uma coleção com todas as requisições da API, incluindo os casos de erro. Para usar, importe o arquivo `MotorLog.postman_collection.json` no Postman e rode a coleção com o *Collection Runner*, com a API no ar. CPF, placa e chassi são gerados a cada execução, então a coleção pode ser repetida sem limpar o banco.
 
 ## Roadmap
 
 - [x] Estrutura multi-módulo (Gradle)
 - [x] Banco de dados com Docker Compose
 - [x] Modelo de domínio e regras no `core`
-- [ ] CRUD de clientes e veículos
+- [x] CRUD de clientes e veículos
 - [ ] Ordens de serviço
 - [ ] Autenticação
 - [ ] Aplicação desktop
