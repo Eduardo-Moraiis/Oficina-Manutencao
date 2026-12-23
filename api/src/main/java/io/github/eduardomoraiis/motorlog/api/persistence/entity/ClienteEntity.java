@@ -1,7 +1,6 @@
 package io.github.eduardomoraiis.motorlog.api.persistence.entity;
 
 import jakarta.persistence.*;
-import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -26,7 +25,6 @@ public class ClienteEntity {
     @Column(name = "email", length = 150)
     private String email;
 
-    @CreationTimestamp
     @Column(name = "criado_em", nullable = false, updatable = false)
     private Instant criadoEm;
 
@@ -74,5 +72,10 @@ public class ClienteEntity {
 
     public Instant getCriadoEm() {
         return criadoEm;
+    }
+
+    @PrePersist
+    private void definirDataDeCriacao() {
+        this.criadoEm = Instant.now();
     }
 }

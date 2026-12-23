@@ -1,9 +1,7 @@
 package io.github.eduardomoraiis.motorlog.api.persistence.entity;
 
-import io.github.eduardomoraiis.motorlog.core.exception.RegraNegocioException;
 import io.github.eduardomoraiis.motorlog.core.rules.ValidadorQuilometragem;
 import jakarta.persistence.*;
-import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -37,7 +35,6 @@ public class VeiculoEntity {
     @Column(name = "km_atual", nullable = false)
     private Integer kmAtual;
 
-    @CreationTimestamp
     @Column(name = "criado_em", nullable = false, updatable = false)
     private Instant criadoEm;
 
@@ -113,5 +110,9 @@ public class VeiculoEntity {
         ValidadorQuilometragem.validarQuilometragem(this.kmAtual, kmNova);
         this.kmAtual = kmNova;
     }
-}
 
+    @PrePersist
+    private void definirDataDeCriacao() {
+        this.criadoEm = Instant.now();
+    }
+}
